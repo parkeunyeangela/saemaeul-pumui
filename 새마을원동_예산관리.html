@@ -78,7 +78,8 @@ items.forEach((item,index)=>{
 const rawItemAmount=useDetailed?Number(allocations[item])||0:base+(index===0?remainder:0),itemAmount=rawItemAmount;
 if(norm(projectName)===norm('공간운영')&&norm(item)===norm('공과금')){
 const utilities=(Array.isArray(data.utilityItems)&&data.utilityItems.length?data.utilityItems:['전기 1층','전기 2층','전기 3·4층','수도']),utilityBase=Math.floor(rawItemAmount/utilities.length),utilityRemainder=rawItemAmount-utilityBase*utilities.length;
-utilities.forEach((utility,utilityIndex)=>{const row=MASTER.find(b=>b.utilityGroup==='공과금'&&norm(b.detail)===norm(utility));if(row){const allocated=utilityBase+(utilityIndex===0?utilityRemainder:0);row.documentSpent+=allocated;row.spent+=allocated;row.documentCount++}})
+const utilityAllocations=data.utilityAllocations||{},useUtilityDetail=utilities.every(utility=>Object.hasOwn(utilityAllocations,utility)&&Number.isSafeInteger(utilityAllocations[utility]))&&utilities.reduce((sum,utility)=>sum+utilityAllocations[utility],0)===rawItemAmount;
+utilities.forEach((utility,utilityIndex)=>{const row=MASTER.find(b=>b.utilityGroup==='공과금'&&norm(b.detail)===norm(utility));if(row){const allocated=useUtilityDetail?utilityAllocations[utility]:utilityBase+(utilityIndex===0?utilityRemainder:0);row.documentSpent+=allocated;row.spent+=allocated;row.documentCount++}})
 }else{
 const row=MASTER.find(b=>!b.utilityGroup&&norm(b.project)===norm(projectName)&&norm(b.item)===norm(item));if(row){row.documentSpent+=itemAmount;row.spent+=itemAmount;row.documentCount++}
 }
