@@ -6,7 +6,9 @@
 <header class="top"><div class="brand"><span class="logo">새</span><div><b>새마을원동</b><small>2026년 예산 현황</small></div></div><div class="top-right"><button class="btn" onclick="location.href='index.html'">대시보드</button></div></header>
 <style>.project-cell{min-width:175px;vertical-align:middle!important;border-right:2px solid #aaa!important}.project-cell b{display:block;font-size:14px}.project-cell small{display:block;margin-top:5px;font-size:10px;color:#666}.project-rate{display:inline-block;margin-top:8px;padding:3px 7px;border-radius:999px;background:#fff;border:1px solid #bbb;font-size:10px}.item-rate{display:block;margin-top:5px;font-size:10px;color:#666}.rate-col{background:#f4f2ff!important;text-align:right!important}.rate-value{font-weight:850;color:#372d72}.group-row td:not(.project-cell){transition:background .15s}.group-row.color-0 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-0{background:#fff1e9}.group-row.color-1 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-1{background:#eef5ff}.group-row.color-2 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-2{background:#eef8f0}.group-row.color-3 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-3{background:#fff8dc}.group-row.color-4 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-4{background:#f6efff}.group-row.color-5 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-5{background:#edf8f8}.group-row.color-6 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-6{background:#fff0f3}.group-row.color-7 td:not(.used-col):not(.balance-col):not(.rate-col),.project-cell.color-7{background:#f2f2f2}.group-row:hover td{filter:brightness(.97)}.saved-use{display:block;color:#ee5a29;font-size:10px;font-weight:700;margin-top:2px}.totals{grid-template-columns:repeat(5,1fr)}@media(max-width:1100px){.totals{grid-template-columns:repeat(3,1fr)}}@media(max-width:700px){.totals{grid-template-columns:1fr}}</style>
 <style>.excel-table .botem-cell{vertical-align:middle;min-width:120px;font-weight:650}.excel-table thead th{position:static!important;top:auto!important;z-index:auto!important}.project-cell{position:static!important}.excel-table tfoot .rate-col{background:#212121!important;color:#fff!important}.excel-table tfoot .rate-col .rate-value{color:#fff!important}</style><section class="hero"><div class="hero-inner"><span class="eyebrow">2026 BUDGET CONTROL</span><h1>실시간 집행내역</h1><div class="totals"><div class="hero-stat"><small>총 예산</small><b>200,000,000원</b></div><div class="hero-stat"><small>품의 예정</small><b id="heroCommit">8,000,000원</b></div><div class="hero-stat"><small>현재까지 사용</small><b id="heroSpent">42,350,000원</b></div><div class="hero-stat"><small>전체 잔액</small><b id="heroAvailable">149,650,000원</b></div><div class="hero-stat"><small>전체 집행률</small><b id="heroRate">0.0%</b></div></div></div></section>
-<main class="workspace"><nav class="tabs budget-tabs"><button class="tab on">전체 집행내역</button></nav>
+<main class="workspace"><nav class="tabs budget-tabs" aria-label="집행내역 보기"><button class="tab on" type="button" data-budget-mode="all" aria-pressed="true" onclick="selectBudgetMode('all')">전체 집행내역</button><button class="tab" type="button" data-budget-mode="botem" aria-pressed="false" onclick="selectBudgetMode('botem')">보조세목별</button><button class="tab" type="button" data-budget-mode="project" aria-pressed="false" onclick="selectBudgetMode('project')">지출항목별</button></nav>
+<style>.budget-tabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;gap:6px}#statusView[hidden],#budgetGroupView[hidden]{display:none!important}.budget-group-heading{padding:20px;margin:0}.budget-group-table{min-width:600px}.budget-group-table [scope=row]{font-size:14px;color:#212121}.budget-group-table tfoot [scope=row]{color:#fff}.budget-group-table .num{font-variant-numeric:tabular-nums}</style>
+<section id="budgetGroupView" class="panel excel-panel" hidden aria-labelledby="budgetGroupHeading"><h2 id="budgetGroupHeading" class="budget-group-heading">집행내역</h2><div class="table-wrap"><table class="excel-table budget-group-table"><thead><tr><th scope="col" id="budgetGroupName">그룹</th><th scope="col" class="num">배정예산</th><th scope="col" class="num used-col">현재까지 사용</th><th scope="col" class="num balance-col">잔액</th><th scope="col" class="num rate-col">집행률</th></tr></thead><tbody id="budgetGroupBody"></tbody><tfoot id="budgetGroupFoot"></tfoot></table></div></section>
 <section class="view" id="writeView"><div class="panel"><div class="panel-title"><div><h2><span class="step">01</span>예산 선택</h2><p>예산연도 → 예산항목 → 단위사업 → 세부항목 순서로 선택하세요.</p></div><span class="badge green">실시간 조회</span></div><div class="grid4"><div class="field"><label>예산연도</label><select id="year"><option>2026</option></select></div><div class="field"><label>예산항목</label><select id="category"></select></div><div class="field"><label>단위사업</label><select id="project"></select></div><div class="field"><label>세부항목</label><select id="item"></select></div></div><div class="hint" id="budgetKey">예산 키를 선택하면 현황이 표시됩니다.</div></div>
 <div class="panel"><div class="panel-title"><div><h2><span class="step">02</span>선택 예산 현황</h2><p>확정 시 서버에서 가용잔액을 다시 계산하는 것을 전제로 한 화면입니다.</p></div></div><div class="cards"><div class="metric"><small>최종예산</small><b id="finalBudget">0원</b><em>최초예산 + 증액 - 감액</em></div><div class="metric"><small>품의 예정액</small><b id="committed">0원</b><em>확정 품의 중 결의 전</em></div><div class="metric"><small>기집행액</small><b id="spent">0원</b><em>결의 - 취소 - 여입금</em></div><div class="metric"><small>가용잔액</small><b id="available">0원</b><em>최종예산 - 예정 - 집행</em></div></div></div>
 <div class="panel"><div class="panel-title"><div><h2><span class="step">03</span>이번 품의 금액</h2><p>품의 확정 후 예상되는 잔액과 초과 여부를 확인합니다.</p></div></div><div class="calc-box"><div class="field"><label for="docAmount">이번 품의 금액</label><input id="docAmount" inputmode="numeric" placeholder="0" oninput="formatAmount(this)"></div><span class="arrow">→</span><div><small>처리 후 예상잔액</small><div class="value result" id="expected">0원</div></div></div><div class="warning" id="warning"></div><div class="actions"><button class="btn" onclick="saveDraft()">임시저장</button><button class="btn primary" onclick="confirmCommitment()">품의 확정</button></div></div>
@@ -36,6 +38,36 @@ const BOTEM_SUBITEMS=[
 ];
 const botemByBudgetId=new Map(BOTEM_SUBITEMS.flatMap(([label,ids])=>ids.split(' ').map(id=>[id,label])));
 function botemLabel(b){return botemByBudgetId.get(b.id)||'미분류'}
+let budgetMode='all';
+function aggregateBudgetRows(rows,groupLabel){
+ const grouped=new Map();
+ for(const row of rows){
+  const label=groupLabel(row),out=grouped.get(label)||{label,budget:0,spent:0};
+  out.budget+=Number(row.budget)||0;out.spent+=Number(row.spent)||0;grouped.set(label,out);
+ }
+ return [...grouped.values()];
+}
+function budgetEscape(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function selectBudgetMode(mode){
+ if(!['all','botem','project'].includes(mode))return;
+ budgetMode=mode;
+ document.querySelectorAll('[data-budget-mode]').forEach(button=>{const active=button.dataset.budgetMode===mode;button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active));});
+ $('statusView').hidden=mode!=='all';$('budgetGroupView').hidden=mode==='all';renderBudgetGroups();
+}
+function renderBudgetGroups(){
+ if(budgetMode==='all')return;
+ const botem=budgetMode==='botem',groupName=botem?'보조세목':'지출항목';
+ $('budgetGroupHeading').textContent=groupName+'별 집행내역';$('budgetGroupName').textContent=groupName;
+ const groups=aggregateBudgetRows(MASTER,botem?botemLabel:row=>row.project);
+ if(botem){
+  const rank=label=>({보수:0,사무관리비:1,'공공요금 및 제세 등':2,행사인력비:3,임차료:4}[label]??5);
+  groups.sort((a,b)=>rank(a.label)-rank(b.label));
+ }
+ const cells=row=>`<th scope="row">${budgetEscape(row.label)}</th><td class="num">${num(row.budget)}</td><td class="num used-col">${num(row.spent)}</td><td class="num balance-col">${num(row.budget-row.spent)}</td><td class="num rate-col"><b class="rate-value">${pct(row.spent,row.budget)}</b></td>`;
+ const totals=groups.reduce((all,row)=>({label:'합계',budget:all.budget+row.budget,spent:all.spent+row.spent}),{label:'합계',budget:0,spent:0});
+ $('budgetGroupBody').innerHTML=groups.map(row=>'<tr>'+cells(row)+'</tr>').join('');
+ $('budgetGroupFoot').innerHTML='<tr>'+cells(totals).replaceAll('<td','<th').replaceAll('</td>','</th>')+'</tr>';
+}
 function botemSpan(rows,i){
   const same=b=>b?.project===rows[i].project&&botemLabel(b)===botemLabel(rows[i]);
   if(same(rows[i-1]))return 0;
@@ -69,7 +101,7 @@ async function exportExcel(){try{await loadExcelLibrary();const workbook=new Exc
 async function loadSavedUsage(){
 try{
 const{data:rows,error}=await supa.from('documents').select('id,data,status');if(error)throw error;
-const docs=(rows||[]).filter(doc=>doc.data?.isDraft===false||(doc.data?.isDraft!==true&&doc.status!=='임시저장'&&doc.status!=='작성중')),docById=new Map(docs.map(doc=>[doc.id,doc])),norm=s=>String(s||'').replace(/[\s,·]/g,'');
+const docs=(rows||[]).filter(doc=>doc.status!=='품의 저장'&&doc.data?.workflowStage!=='proposal'&&(doc.data?.isDraft===false||(doc.data?.isDraft!==true&&doc.status!=='임시저장'&&doc.status!=='작성중'))),docById=new Map(docs.map(doc=>[doc.id,doc])),norm=s=>String(s||'').replace(/[\s,·]/g,'');
 MASTER.forEach(b=>{b.spent=b.baseSpent;b.documentSpent=0;b.documentCount=0});
 docs.forEach(doc=>{
 const data=doc.data||{},items=data.budgetItems||[],amount=Number(data.totalAmount)||0,isRefund=data.documentType==='refund'||doc.status==='여입품의서'||doc.status==='여입결의서';if(!data.expenseCategory||!items.length||!amount)return;if(isRefund&&(!data.parentDocumentId||!docById.has(data.parentDocumentId)||amount>=0))return;
@@ -85,8 +117,8 @@ const row=MASTER.find(b=>!b.utilityGroup&&norm(b.project)===norm(projectName)&&n
 }
 })
 });
-renderStatus();renderTotals()
-}catch(e){toast('공용 집행내역을 불러오지 못했습니다.');renderStatus();renderTotals()}
+renderStatus();renderBudgetGroups();renderTotals()
+}catch(e){toast('공용 집행내역을 불러오지 못했습니다.');renderStatus();renderBudgetGroups();renderTotals()}
 }
 function resetDemo(){if(confirm('현재 화면의 시뮬레이션 변경사항을 초기화하시겠습니까?'))location.reload()}function toast(t){$('toast').textContent=t;$('toast').classList.add('on');setTimeout(()=>$('toast').classList.remove('on'),2300)}let usageLoading=false;async function refreshUsage(){if(usageLoading)return;usageLoading=true;const button=$('refreshUsageButton');if(button){button.disabled=true;button.textContent='불러오는 중…'}await loadSavedUsage();$('lastUpdated').textContent=`마지막 갱신: ${new Date().toLocaleString('ko-KR')} · 5분마다 자동 갱신`;if(button){button.disabled=false;button.textContent='최신 내역 새로고침'}usageLoading=false}async function initBudgetApp(){const{data:{session}}=await supa.auth.getSession();if(!session){location.href='index.html';return}initSelects();renderStatus();renderHistory();renderTotals();refresh();await refreshUsage();setInterval(refreshUsage,300000)}initBudgetApp();
 exportExcel=async function(){
