@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn.jsdelivr.net; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<title>영수증 이미지 인식</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js" crossorigin="anonymous"></script>
+</head><body><script>
+'use strict';
+let processing=false;
+addEventListener('message',async event=>{
+ if(event.source!==parent||event.data?.kind!=='receipt-image'||processing)return;
+ const {nonce,blob}=event.data;
+ if(typeof nonce!=='string'||!(blob instanceof Blob)||blob.size>15*1024*1024)return;
+ const origin=event.origin==='null'?'*':event.origin;
+ const reply=(kind,fields={})=>event.source.postMessage({kind,nonce,...fields},origin);
+ let worker;
+ processing=true;
+ try{
+  if(!window.Tesseract)throw new Error('OCR library unavailable');
+  worker=await Tesseract.createWorker(['kor','eng'],1,{
+   workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
+   corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',
+   cacheMethod:'none',
+   errorHandler:()=>reply('receipt-error'),
+   logger:m=>{if(m.status==='recognizing text')reply('receipt-progress',{value:Math.round((Number(m.progress)||0)*100)});}
+  });
+  await worker.setParameters({tessedit_pageseg_mode:6,preserve_interword_spaces:'1'});
+  const bitmap=await createImageBitmap(blob);
+  let image=blob;
+  if(Math.max(bitmap.width,bitmap.height)>2600){
+   const scale=2600/Math.max(bitmap.width,bitmap.height),canvas=document.createElement('canvas');
+   canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   image=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))||blob;
+  }
+  bitmap.close();
+  const {data}=await worker.recognize(image);
+  reply('receipt-result',{text:String(data?.text||'').slice(0,20000),confidence:Number(data?.confidence)||0});
+ }catch{reply('receipt-error');}
+ finally{processing=false;if(worker)await worker.terminate();}
+});
+</script></body></html>
