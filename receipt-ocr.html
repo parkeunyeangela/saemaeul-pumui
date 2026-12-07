@@ -6,6 +6,19 @@
 </head><body><script>
 'use strict';
 let processing=false;
+function horizontalBands(ctx,width,height){
+ const {data}=ctx.getImageData(0,0,width,height);
+ const left=Math.floor(width*.035),right=Math.floor(width*.88),step=Math.max(2,Math.floor(width/280)),min=Math.floor((right-left)/step*.78);
+ const groups=[];
+ for(let y=0;y<height;y++){
+  let dark=0;
+  for(let x=left;x<right;x+=step){const j=(y*width+x)*4;if(data[j]<95&&data[j+1]<95&&data[j+2]<95)dark++;}
+  if(dark<min)continue;
+  const recent=groups.at(-1);
+  if(recent&&y-recent[1]<=3)recent[1]=y;else groups.push([y,y]);
+ }
+ return groups.filter(([a,b])=>b-a<=Math.max(7,height*.005)).map(([a,b])=>Math.round((a+b)/2)).slice(0,100);
+}
 addEventListener('message',async event=>{
  if(event.source!==parent||event.data?.kind!=='receipt-image'||processing)return;
  const {nonce,blob}=event.data;
@@ -25,16 +38,15 @@ addEventListener('message',async event=>{
   });
   await worker.setParameters({tessedit_pageseg_mode:6,preserve_interword_spaces:'1'});
   const bitmap=await createImageBitmap(blob);
-  let image=blob;
-  if(Math.max(bitmap.width,bitmap.height)>2600){
-   const scale=2600/Math.max(bitmap.width,bitmap.height),canvas=document.createElement('canvas');
-   canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
-   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-   image=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))||blob;
-  }
+  const scale=Math.min(1,2600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
   bitmap.close();
-  const {data}=await worker.recognize(image);
-  reply('receipt-result',{text:String(data?.text||'').slice(0,20000),confidence:Number(data?.confidence)||0});
+  const bands=horizontalBands(ctx,canvas.width,canvas.height);
+  const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!image)throw new Error('Could not prepare receipt image');
+  const {data}=await worker.recognize(image,{}, {text:true,tsv:true});
+  reply('receipt-result',{text:String(data?.text||'').slice(0,20000),tsv:String(data?.tsv||'').slice(0,220000),bands,confidence:Number(data?.confidence)||0});
  }catch{reply('receipt-error');}
  finally{processing=false;if(worker)await worker.terminate();}
 });
