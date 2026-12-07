@@ -86,17 +86,20 @@ html,body{width:auto!important;min-width:0!important;height:auto!important;margi
 @media print{.accounting-years{display:none!important}}
 @media screen{.archive-section{margin:0 0 30px}.archive-section-head{display:flex;align-items:center;gap:10px;margin:0 0 10px}.archive-section-head h3{font-size:21px;margin:0}.archive-section-help{margin:0 0 12px;color:#606760;font-size:13px}.proposal-archive-table{min-width:720px}.proposal-archive-memo{max-width:260px;overflow:hidden;text-overflow:ellipsis}.archive-row-actions{display:flex;gap:6px;align-items:center}.archive-row-actions>.btn,.archive-row-actions>.load-btn,.archive-row-actions>.delete-btn{white-space:nowrap}.archive-row-actions>.btn{padding:7px 10px;font-size:12px}}
 @media screen{
-:root{--accounting-nav-height:54px}
+:root{--accounting-nav-height:66px}
 .accounting-top-nav{position:sticky;top:0;z-index:60;height:var(--accounting-nav-height);box-sizing:border-box;border-bottom:1px solid #e0e0e0;background:#fff}
-.accounting-top-nav-inner{height:100%;max-width:1400px;margin:auto;display:flex;align-items:center;gap:7px;padding:0 clamp(12px,3vw,32px);overflow-x:auto;scrollbar-width:thin}
-.accounting-top-nav .btn{display:inline-flex;align-items:center;min-height:34px;flex:none;white-space:nowrap;padding:6px 12px;font-size:13px;text-decoration:none;color:#212121}
+.accounting-top-nav-inner{height:100%;max-width:1400px;margin:auto;display:flex;align-items:center;gap:10px;padding:0 clamp(12px,3vw,32px);box-sizing:border-box}
+.accounting-top-nav .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;flex:none;white-space:nowrap;padding:8px 18px;font-size:15px;text-decoration:none;color:#212121;box-sizing:border-box}
 .accounting-top-nav [aria-current="page"]{background:#212121;color:#fff;box-shadow:none}
 .accounting-top-nav :is(a,button):focus-visible{outline:2px solid #ee5a29;outline-offset:-2px}
 .accounting-top-nav button:disabled{opacity:.45;cursor:not-allowed}
+#dashboard>.accounting-top-nav{position:static;height:auto;border:0;margin:0 auto 18px}
+#dashboard>.accounting-top-nav .accounting-top-nav-inner{max-width:1200px;padding:0 18px}
 .top{top:var(--accounting-nav-height)}
 #archive.archive{top:var(--accounting-nav-height)}
 #preview.preview{z-index:70}
-@media(max-width:480px){.accounting-top-nav-inner{gap:5px;padding:0 8px}.accounting-top-nav .btn{padding:6px 7px;font-size:11px}}
+@media(max-width:480px){.accounting-top-nav-inner{gap:6px;padding:0 10px}.accounting-top-nav .btn{padding:7px 8px;font-size:13px}}
+@media(max-width:380px){:root{--accounting-nav-height:108px}.accounting-top-nav-inner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center}}
 }
 @media print{.accounting-top-nav{display:none!important}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
@@ -505,10 +508,16 @@ function selectAccountingYear(year){
 let accountingNavigationBusy=false;
 function setAccountingNavCurrent(view){
  const current=view==='preview'?'editor':view;
- document.querySelectorAll('[data-accounting-view]').forEach(button=>{
+ const nav=document.querySelector('.accounting-top-nav'),years=document.querySelector('.accounting-years');
+ if(!nav||!years)return;
+ const focusInNav=nav.contains(document.activeElement);
+ if(view==='dashboard'&&nav.previousElementSibling!==years)years.after(nav);
+ else if(view!=='dashboard'&&nav.parentElement!==document.body)document.body.prepend(nav);
+ nav.querySelectorAll('[data-accounting-view]').forEach(button=>{
   if(button.dataset.accountingView===current)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  });
+ if(focusInNav&&!nav.contains(document.activeElement))nav.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
 }
 async function navigateAccounting(view){
  if(accountingNavigationBusy||!['dashboard','editor','archive','budget'].includes(view)||activeAppView===view)return;
